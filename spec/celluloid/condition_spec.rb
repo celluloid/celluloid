@@ -82,4 +82,9 @@ RSpec.describe Celluloid::Condition, actor_system: :global do
     expect { actor.wait_for_condition(1) }
       .to raise_error(Celluloid::ConditionError)
   end
+
+  it "logs a debug message when signaled with no waiters" do
+    expect(logger).to receive(:debug).with("Celluloid::Condition signaled spuriously")
+    Celluloid::Condition.new.signal
+  end
 end

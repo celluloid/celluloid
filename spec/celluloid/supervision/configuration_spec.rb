@@ -84,6 +84,15 @@ RSpec.describe Celluloid::Supervision::Configuration, actor_system: :global do
         end
       end
 
+      context("can be given custom :arity requirements") do
+        after(:each) { Celluloid::Supervision::Configuration.resync_parameters }
+
+        it("programmatically") do
+          Celluloid::Supervision::Configuration.arity! :special_requirement, :special_args
+          expect(Celluloid::Supervision::Configuration.arity[:special_requirement]).to eq(:special_args)
+        end
+      end
+
       context("can be aliased") do
         before(:each) do
           Celluloid::Supervision::Configuration.resync_parameters
@@ -177,5 +186,89 @@ RSpec.describe Celluloid::Supervision::Configuration, actor_system: :global do
 
   it("verifies arity of intended actor's initialize method") do
     expect { subject.define(failing) }.to raise_exception(ArgumentError)
+  end
+
+  context("counting and iterating instances") do
+    before(:each) { subject.define(succeeding) }
+
+    it("counts the defined instances") do
+      expect(subject.count).to eq(1)
+    end
+
+    it("iterates over the defined instances") do
+      yielded = []
+      subject.each { |instance| yielded << instance }
+      expect(yielded).to eq(subject.instances)
+    end
+  end
+
+  context("merging configuration values") do
+    before(:each) { subject.define(succeeding) }
+
+    it("merges a Hash in place with #merge!") do
+      subject.merge!(extra: :value)
+      expect(subject[:extra]).to eq(:value)
+    end
+
+    it("raises Error::Invalid from #merge! for anything but a Hash or Configuration") do
+      expect { subject.merge!("nope") }.to raise_exception(Celluloid::Supervision::Configuration::Error::Invalid)
+    end
+
+    it("returns a merged Hash without mutating via #merge") do
+      merged = subject.merge(extra: :value)
+      expect(merged[:extra]).to eq(:value)
+    end
+
+    it("raises Error::Invalid from #merge for anything but a Hash or Configuration") do
+      expect { subject.merge("nope") }.to raise_exception(Celluloid::Supervision::Configuration::Error::Invalid)
+    end
+  end
+
+  context("resolving the provider") do
+    # NOTE: `:supervisor` only takes effect when passed to Configuration.new
+    # directly -- `#define` on an already-constructed Configuration only
+    # touches its instances, not its (already-resolved) `@supervisor`.
+    it("resolves the default `:\"Celluloid.services\"` Symbol supervisor") do
+      config = Celluloid::Supervision::Configuration.new(as: :provider_symbol_test, type: TestActor)
+      config.deploy
+      expect(Celluloid.actor_system[:provider_symbol_test]).to be_alive
+    end
+
+    it("resolves a Class supervisor by calling .run! on it") do
+      config = Celluloid::Supervision::Configuration.new(
+        as: :provider_class_test,
+        type: TestActor,
+        supervisor: Celluloid::Supervision::Container
+      )
+      provider = config.deploy
+      expect(provider).to be_a(Celluloid::Supervision::Container)
+      expect(Celluloid.actor_system[:provider_class_test]).to be_alive
+    end
+
+    it("raises Error::InvalidSupervisor for anything else") do
+      config = Celluloid::Supervision::Configuration.new(as: :provider_invalid_test, type: TestActor, supervisor: 42)
+      expect { config.deploy }.to raise_exception(Celluloid::Supervision::Configuration::Error::InvalidSupervisor)
+    end
+  end
+
+  context("#add") do
+    it("defines and immediately supervises the given configuration") do
+      subject.add(as: :add_method_test, type: TestActor)
+      expect(Celluloid.actor_system[:add_method_test]).to be_alive
+    end
+  end
+
+  context("#shutdown") do
+    it("shuts down the resolved provider, terminating its supervised actors") do
+      config = Celluloid::Supervision::Configuration.new(
+        as: :shutdown_test,
+        type: TestActor,
+        supervisor: Celluloid::Supervision::Container
+      )
+      config.deploy
+      expect(Celluloid.actor_system[:shutdown_test]).to be_alive
+      config.shutdown
+      expect(Celluloid.actor_system[:shutdown_test]).to be_nil
+    end
   end
 end

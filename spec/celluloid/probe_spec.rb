@@ -98,5 +98,29 @@ RSpec.describe "Probe", actor_system: :global do
 
   describe ".run" do
     pending "cannot unsupervise the Probe yet (#573)"
+
+    it "attempts to supervise a probe actor if one isn't already running" do
+      # NOTE: `supervise_as` isn't actually defined anywhere in this
+      # codebase (existing bug, not fixed here since this spec only
+      # covers lib/celluloid/probe.rb), so `.run` currently always raises
+      # when no probe actor is already running.
+      expect { Celluloid::Probe.run }.to raise_error(NoMethodError, /supervise_as/)
+    end
+  end
+
+  describe "after boot" do
+    it "delivers buffered events to subscribers once the probe actor processes its queue" do
+      Specs.sleep_and_wait_until { Celluloid::Actor[:notifications_fanout].alive? }
+
+      TestProbeClient.new(queue)
+      a = DummyActor.new
+
+      Celluloid::Probe.run_without_supervision
+      Specs.sleep_and_wait_until { Celluloid::Actor[:probe_actor].alive? }
+
+      flush_probe_queue
+
+      expect(wait_for_match(queue, "celluloid.events.actor_created", a)).to be
+    end
   end
 end

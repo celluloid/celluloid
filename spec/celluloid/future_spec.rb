@@ -38,4 +38,61 @@ RSpec.describe Celluloid::Future, actor_system: :global do
     future.cancel(StandardError.new("cancelled"))
     expect { future.value }.to raise_exception(StandardError, "cancelled")
   end
+
+  it "delivers results to multiple concurrent waiters" do
+    future = Celluloid::Future.new { sleep 0.2; 42 }
+
+    waiter_class = Class.new do
+      include Celluloid
+      def wait_on(future)
+        future.value
+      end
+    end
+
+    waiters = 3.times.map { waiter_class.new }
+    results = waiters.map { |w| w.future(:wait_on, future) }
+    expect(results.map(&:value)).to eq([42, 42, 42])
+  end
+
+  it "raises Celluloid::TimedOut when a call from within an actor times out" do
+    future = Celluloid::Future.new { sleep 1 }
+    waiter_class = Class.new do
+      include Celluloid
+      def wait_for(future, timeout)
+        future.value(timeout)
+      end
+    end
+    waiter = waiter_class.new
+
+    logger = Specs::FakeLogger.current
+    allow(logger).to receive(:crash).with("Actor crashed!", Celluloid::TimedOut)
+    expect { waiter.wait_for(future, 0.1) }.to raise_exception(Celluloid::TimedOut, "Timed out")
+  end
+
+  describe "#execute" do
+    it "dispatches a Call::Sync for the given method to the receiver" do
+      future = Celluloid::Future.new
+      mailbox = Celluloid::Mailbox.new
+      future.execute(mailbox, :some_method, [1, 2], nil)
+
+      call = mailbox.receive
+      expect(call).to be_a(Celluloid::Call::Sync)
+      expect(call.method).to eq(:some_method)
+      expect(call.arguments).to eq([1, 2])
+    end
+
+    it "raises if a call is already in progress" do
+      future = Celluloid::Future.new
+      mailbox = Celluloid::Mailbox.new
+      future.execute(mailbox, :foo, [], nil)
+      expect { future.execute(mailbox, :bar, [], nil) }.to raise_error("already calling")
+    end
+  end
+
+  # Future.new(&block) always routes through the .new class method override
+  # above, which itself calls `new` (with no block) to allocate the Future and
+  # dispatches the work on a separate ThreadHandle. That means #initialize's
+  # own `if block` branch (which references an undefined `args` local and
+  # would raise NameError if it ever ran) is dead code, unreachable through
+  # the public API, and left uncovered rather than exercised artificially.
 end

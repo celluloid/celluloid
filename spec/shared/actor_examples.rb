@@ -209,7 +209,7 @@ RSpec.shared_examples "a Celluloid Actor" do
     it "warns about suspending the initialize" do
       allow(logger).to receive(:level).and_return(Logger::DEBUG)
       # rubocop:disable Metrics/LineLength
-      expect(logger).to receive(:warn).with(/Dangerously suspending task: type=:call, meta={:dangerous_suspend=>true, :method_name=>:initialize}, status=:sleeping/)
+      expect(logger).to receive(:warn).with(/Dangerously suspending task: type=:call, meta=\{:?dangerous_suspend(?:=>|: ?)true, :?method_name(?:=>|: ?):initialize\}, status=:sleeping/)
       # rubocop:enable Metrics/LineLength
 
       actor.terminate
@@ -243,7 +243,7 @@ RSpec.shared_examples "a Celluloid Actor" do
       allow(logger).to receive(:crash).with(/finalizer crashed!/, Celluloid::TaskTerminated)
       # rubocop:disable Metrics/LineLength
       allow(logger).to receive(:level).and_return(Logger::DEBUG)
-      expect(logger).to receive(:warn).with(/Dangerously suspending task: type=:finalizer, meta={:dangerous_suspend=>true, :method_name=>:cleanup}, status=:sleeping/)
+      expect(logger).to receive(:warn).with(/Dangerously suspending task: type=:finalizer, meta=\{:?dangerous_suspend(?:=>|: ?)true, :?method_name(?:=>|: ?):cleanup\}, status=:sleeping/)
       # rubocop:enable Metrics/LineLength
       actor.terminate
       Specs.sleep_and_wait_until { !actor.alive? }
@@ -563,7 +563,7 @@ RSpec.shared_examples "a Celluloid Actor" do
         it "logs a debug" do
           allow(logger).to receive(:level).and_return(Logger::DEBUG)
           # rubocop:disable Metrics/LineLength
-          expect(logger).to receive(:debug).with(/^Terminating task: type=:call, meta={:dangerous_suspend=>false, :method_name=>:sleepy}, status=:sleeping/)
+          expect(logger).to receive(:debug).with(/^Terminating task: type=:call, meta=\{:?dangerous_suspend(?:=>|: ?)false, :?method_name(?:=>|: ?):sleepy\}, status=:sleeping/)
           # rubocop:enable Metrics/LineLength
           actor.terminate
           Specs.sleep_and_wait_until { !actor.alive? }

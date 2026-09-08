@@ -26,4 +26,27 @@ RSpec.describe Celluloid::Mailbox::Evented do
     mailbox = Celluloid::Mailbox::Evented.new(bad_reactor)
     mailbox << :first
   end
+
+  # A mutex stand-in that raises when unlocked, letting us exercise the
+  # defensive `@mutex.unlock rescue nil` guards found around every
+  # critical section in Mailbox::Evented.
+  let(:unlockable_mutex) do
+    Class.new do
+      def lock; end
+
+      def unlock
+        raise ThreadError, "Attempt to unlock a mutex which is not locked"
+      end
+    end.new
+  end
+
+  it "swallows errors raised while unlocking after enqueuing a message" do
+    subject.instance_variable_set(:@mutex, unlockable_mutex)
+    expect { subject << :hello }.not_to raise_error
+  end
+
+  it "swallows errors raised while unlocking after fetching the next message" do
+    subject.instance_variable_set(:@mutex, unlockable_mutex)
+    expect { subject.next_message(nil) }.not_to raise_error
+  end
 end

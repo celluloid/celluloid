@@ -76,6 +76,11 @@ RSpec.describe Celluloid::Internals::CPUCounter do
 
       xit "not yet tested" do
       end
+
+      it "counts the processor entries in /proc/cpuinfo, when present" do
+        skip "/proc/cpuinfo not present on this platform" unless File.exist?("/proc/cpuinfo")
+        expect(subject).to eq(File.read("/proc/cpuinfo").scan(/^processor\s*:/).size)
+      end
     end
 
     context "with from_win32ole" do

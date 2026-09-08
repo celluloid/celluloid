@@ -59,4 +59,38 @@ RSpec.describe Celluloid::Internals::Registry, actor_system: :global do
       end
     end
   end
+
+  describe :root do
+    it "registers the :root name directly, bypassing the actor type check" do
+      registry = Celluloid::Internals::Registry.new
+      registry[:root] = "not an actor at all"
+      expect(registry[:root]).to eq("not an actor at all")
+    end
+  end
+
+  describe :add do
+    it "tracks which branch an actor was registered under" do
+      registry = Celluloid::Internals::Registry.new
+      marilyn = Marilyn.new
+      registry.add(:marilyn, marilyn, :singers)
+      expect(registry.branch(:singers)).to eq(marilyn: :singers)
+    end
+  end
+
+  describe :include? do
+    it "reports whether a name is currently registered" do
+      registry = Celluloid::Internals::Registry.new
+      registry[:marilyn] = Marilyn.new
+      expect(registry.include?(:marilyn)).to be true
+      expect(registry.include?(:someone_else)).to be false
+    end
+  end
+
+  describe :index do
+    it "exposes the full name-to-branch index" do
+      registry = Celluloid::Internals::Registry.new
+      registry.add(:marilyn, Marilyn.new, :singers)
+      expect(registry.index).to eq(marilyn: :singers)
+    end
+  end
 end

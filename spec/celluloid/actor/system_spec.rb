@@ -80,4 +80,33 @@ RSpec.describe Celluloid::Actor::System do
     expect { TestActor.new }
       .to raise_error("Celluloid is not yet started; use Celluloid.boot")
   end
+
+  it "exposes the deployed supervision tree via root_services" do
+    subject.start
+    expect(subject.root_services).to eq(subject.root_configuration.deploy)
+  end
+
+  it "delegates assert_inactive to the underlying group" do
+    expect(subject.group).to receive(:assert_inactive)
+    subject.assert_inactive
+  end
+
+  it "kills actors that don't cleanly terminate within the shutdown timeout" do
+    allow(subject).to receive(:shutdown_timeout).and_return(0.2)
+    stubborn_class = Class.new do
+      include Celluloid
+      def freeze_forever
+        Kernel.sleep 10
+      end
+    end
+    logger = Specs::FakeLogger.current
+    expect(logger).to receive(:error).with(/Couldn't cleanly terminate/)
+
+    actor = subject.within { stubborn_class.new }
+    actor.async.freeze_forever
+    sleep 0.1 # give the actor a moment to enter its uninterruptible sleep
+
+    subject.shutdown
+    expect(subject.running).to be_empty
+  end
 end

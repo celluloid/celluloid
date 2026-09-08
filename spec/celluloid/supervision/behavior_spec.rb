@@ -3,6 +3,16 @@ RSpec.describe Celluloid::Supervision::Container::Behavior do
     include Celluloid
   end
 
+  # A second, independent behavior (with its own `:configuration` injection)
+  # solely so a config can match two behaviors at once, below. Deliberately
+  # does not require "celluloid/pool", which would leak a global side effect
+  # into unrelated specs (see spec/celluloid_spec.rb's "ClassMethods#pool").
+  class SecondBehaviorForMutantTest
+    include Celluloid::Supervision::Container::Behavior
+    identifier! :second_behavior_identifier
+    configuration { @configuration }
+  end
+
   let(:typeless) do
     {
       as: :testing_behaviors,
@@ -47,6 +57,16 @@ RSpec.describe Celluloid::Supervision::Container::Behavior do
 
   it("prejudicially rejects mutants") do
     expect { subject.define(mutant) }.to raise_error(Celluloid::Supervision::Container::Behavior::Error::Mutant)
+  end
+
+  it("rejects configurations that match more than one type of behavior") do
+    expect {
+      subject.define(as: :multi_behavior_test, type: WellBehaved, second_behavior_identifier: true, supervise: [])
+    }.to raise_error(Celluloid::Supervision::Container::Behavior::Error::Mutant, /More than one type of behavior expected/)
+  end
+
+  it("looks up a registered behavior class by its identifier") do
+    expect(Celluloid::Supervision::Container::Behavior[:supervises]).to eq(Celluloid::Supervision::Container::Tree)
   end
 
   context("allows definition of new plugins") do

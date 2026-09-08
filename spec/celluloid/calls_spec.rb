@@ -35,3 +35,42 @@ RSpec.describe Celluloid::Call::Sync, actor_system: :global do
     expect(uuid).to eq next_actor_uuid
   end
 end
+
+RSpec.describe Celluloid::Call, actor_system: :global do
+  let(:logger) { Specs::FakeLogger.current }
+
+  it "raises when a block is passed while the sender is in exclusive mode" do
+    receiver_class = Class.new do
+      include Celluloid
+      def act
+        yield
+      end
+    end
+    sender_class = Class.new do
+      include Celluloid
+      def call_with_block(receiver)
+        exclusive { receiver.act {} }
+      end
+    end
+    receiver = receiver_class.new
+    sender = sender_class.new
+
+    allow(logger).to receive(:crash).with("Actor crashed!", RuntimeError)
+    expect { sender.call_with_block(receiver) }
+      .to raise_exception(RuntimeError, "Cannot execute blocks on sender in exclusive mode")
+  end
+
+  it "raises ArgumentError when a splat method is called with too few mandatory arguments" do
+    actor_class = Class.new do
+      include Celluloid
+      def needs_three(a, b, c, *rest)
+        [a, b, c, rest]
+      end
+    end
+    actor = actor_class.new
+
+    allow(logger).to receive(:crash).with("Actor crashed!", ArgumentError)
+    expect { actor.needs_three(1, 2) }
+      .to raise_exception(ArgumentError, "wrong number of arguments (2 for 3+)")
+  end
+end

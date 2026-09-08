@@ -41,6 +41,15 @@ RSpec.describe Celluloid::Supervision::Container, actor_system: :global do
     it "allows external access to the internal registry" do
       expect(subject[:example]).to be_a MyContainerActor
     end
+
+    it "exposes the supervised actor via a generated reader method" do
+      expect(subject.example).to be_a MyContainerActor
+    end
+
+    it "terminates and removes an actor looked up by registered name via #remove" do
+      subject.remove(:example)
+      expect(Celluloid::Actor[:example]).to be_nil
+    end
   end
 
   context "with multiple args" do

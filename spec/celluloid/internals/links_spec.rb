@@ -40,4 +40,10 @@ RSpec.describe Celluloid::Internals::Links do
     subject << second_actor
     expect(subject.inject([]) { |all, a| all << a }).to eq([first_actor, second_actor])
   end
+
+  it "generates a string representation of all linked actors" do
+    subject << first_actor
+    subject << second_actor
+    expect(subject.inspect).to eq("#<Celluloid::Internals::Links[#{first_actor.inspect},#{second_actor.inspect}]>")
+  end
 end

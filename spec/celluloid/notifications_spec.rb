@@ -137,4 +137,20 @@ RSpec.describe Celluloid::Notifications, actor_system: :global do
 
     expect(after_listeners).to eq(listeners - 2)
   end
+
+  it "reports whether a pattern currently has listeners" do
+    marilyn = Admirer.new
+    expect(Celluloid::Notifications.notifier.listening?("death")).to be false
+
+    marilyn.subscribe("death", :someone_died)
+    expect(Celluloid::Notifications.notifier.listening?("death")).to be true
+  end
+
+  it "publishes through the top-level Celluloid.publish helper" do
+    marilyn = Admirer.new
+    marilyn.subscribe("death", :someone_died)
+
+    Celluloid.publish("death", "Mr. President")
+    expect(marilyn.mourning).to eq("Mr. President")
+  end
 end

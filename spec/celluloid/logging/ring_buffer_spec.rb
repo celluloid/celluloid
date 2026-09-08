@@ -33,4 +33,29 @@ RSpec.describe Celluloid::RingBuffer do
   it "should be thread-safe" do
     # TODO: how to test?
   end
+
+  it "should flush all buffered values in order, then be empty" do
+    subject.push("foo")
+    subject.push("foo2")
+    expect(subject.flush).to eq(%w[foo foo2])
+    expect(subject).to be_empty
+  end
+
+  it "should flush the most recent values once past the end" do
+    (1..5).each { |i| subject.push(i) }
+    expect(subject.flush).to eq([4, 5])
+  end
+
+  it "should return an empty array when flushing an empty buffer" do
+    expect(subject.flush).to eq([])
+  end
+
+  it "should clear all buffered values" do
+    subject.push("foo")
+    subject.push("foo2")
+    subject.clear
+    expect(subject).to be_empty
+    expect(subject).not_to be_full
+    expect(subject.shift).to be_nil
+  end
 end
