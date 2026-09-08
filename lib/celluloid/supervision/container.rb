@@ -7,19 +7,22 @@ module Celluloid
       trap_exit :restart_actor
 
       class << self
+        # Build (but don't deploy) the top-level Configuration for this container.
         def define(options)
           Configuration.define(top(options))
         end
 
+        # Build and deploy the top-level Configuration for this container.
         def deploy(options)
           Configuration.deploy(top(options))
         end
 
+        # Normalize options for a top-level (root of its own tree) container.
         def top(options)
           {
             as: options.delete(:as),
-            type: (options.delete(:type) || self),
-            branch: (options.delete(:branch) || :services),
+            type: options.delete(:type) || self,
+            branch: options.delete(:branch) || :services,
             supervise: options.delete(:supervise) || []
           }
         end
@@ -31,12 +34,11 @@ module Celluloid
 
         # Start this application (and watch it with a supervisor)
         def run!(options = {})
-          container = new(options) do |g|
+          new(options) do |g|
             blocks.each do |block|
               block.call(g)
             end
           end
-          container
         end
 
         # Run the application in the foreground with a simple watchdog
@@ -68,6 +70,7 @@ module Celluloid
 
       execute_block_on_receiver :initialize, :supervise, :supervise_as
 
+      # Start and register a new supervised actor from the given configuration.
       def add(configuration)
         Configuration.valid?(configuration, true)
         @actors << Instance.new(configuration.merge(registry: @registry, branch: @branch))
@@ -76,13 +79,13 @@ module Celluloid
         Actor.current
       end
 
+      # Define a reader method (named after `:as`) for looking up the
+      # supervised actor via this container's registry.
       def add_accessors(configuration)
-        if configuration[:as]
-          unless methods.include? configuration[:as]
-            self.class.instance_eval do
-              define_method(configuration[:as]) do
-                @registry[configuration[:as]]
-              end
+        if configuration[:as] && !methods.include?(configuration[:as])
+          self.class.instance_eval do
+            define_method(configuration[:as]) do
+              @registry[configuration[:as]]
             end
           end
         end
@@ -90,22 +93,27 @@ module Celluloid
 
       def remove_accessors; end
 
+      # Terminate and remove a supervised actor, looked up by registered
+      # name or by the actor itself.
       def remove(actor)
         actor = Celluloid::Actor[actor] if actor.is_a? Symbol
         instance = find(actor)
         instance.terminate if instance
       end
 
+      # The actors currently supervised by this container.
       def actors
         @actors.map(&:actor)
       end
 
+      # Find the Container::Instance wrapping the given actor.
       def find(actor)
         @actors.find do |instance|
           instance.actor == actor
         end
       end
 
+      # Look up a supervised actor by its registered name.
       def [](actor_name)
         @registry[actor_name]
       end
@@ -124,6 +132,7 @@ module Celluloid
         end
       end
 
+      # Terminate every supervised actor and mark the container as shut down.
       def shutdown
         @state = :shutdown
         finalize

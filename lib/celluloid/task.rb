@@ -52,6 +52,7 @@ module Celluloid
       end
     end
 
+    # Create the underlying execution context (fiber/thread); overridden by subclasses
     def create(&_block)
       raise "Implement #{self.class}#create"
     end
@@ -128,6 +129,7 @@ module Celluloid
       @exclusive
     end
 
+    # The backtrace of this task's execution context; overridden by subclasses
     def backtrace; end
 
     # Is the current task still running?
@@ -140,6 +142,7 @@ module Celluloid
       "#<#{self.class}:0x#{object_id.to_s(16)} @type=#{@type.inspect}, @meta=#{@meta.inspect}, @status=#{@status.inspect}>"
     end
 
+    # Warn (if guard_warnings) or raise (if debug logging) about risky task operations
     def guard(message)
       if @guard_warnings
         Internals::Logger.warn message if Internals::Logger.level == Logger::DEBUG

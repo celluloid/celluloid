@@ -2,6 +2,7 @@ module Celluloid
   class Call
     # Asynchronous calls don't wait for a response
     class Async < Call
+      # Invoke this call on obj without waiting for or returning a result
       def dispatch(obj)
         Internals::CallChain.current_id = Celluloid.uuid
         super(obj)

@@ -1,6 +1,7 @@
 module Celluloid
   # ConditionVariable-like signaling between tasks and threads
   class Condition
+    # Internal handle representing a single task or thread waiting on a Condition
     class Waiter
       def initialize(condition, task, mailbox, timeout)
         @condition = condition
@@ -10,10 +11,12 @@ module Celluloid
       end
       attr_reader :condition, :task
 
+      # Deliver a signal message to the waiter's mailbox
       def <<(message)
         @mailbox << message
       end
 
+      # Block until signaled, returning the associated value
       def wait
         begin
           message = @mailbox.receive(@timeout) do |msg|

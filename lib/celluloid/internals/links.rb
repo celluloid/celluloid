@@ -24,8 +24,8 @@ module Celluloid
       end
 
       # Iterate through all links
-      def each
-        @links.each { |_, actor| yield(actor) }
+      def each(&block)
+        @links.each_value(&block)
       end
 
       # Generate a string representation

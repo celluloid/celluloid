@@ -6,6 +6,7 @@ module Celluloid
 
       attr_accessor :max_idle
 
+      # Set up an empty pool of reusable threads
       def initialize
         super
         @mutex = Mutex.new
@@ -18,16 +19,20 @@ module Celluloid
         @max_idle = 16
       end
 
+      # Is every thread in the pool idle?
       def idle?
-        busy_size.count == 0
+        busy_size == 0
       end
 
+      # Is at least one thread in the pool busy?
       def busy?
-        busy_size.count > 0
+        busy_size > 0
       end
 
+      # Number of threads currently running work
       attr_reader :busy_size
 
+      # Number of threads currently idle and available for reuse
       attr_reader :idle_size
 
       # Get a thread from the pool, running the given block
@@ -68,6 +73,7 @@ module Celluloid
         end
       end
 
+      # Stop accepting new work and kill every thread, idle or busy
       def shutdown
         @running = false
         @mutex.synchronize do

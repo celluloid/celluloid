@@ -56,6 +56,7 @@ module Celluloid
         @block ? @block.call(message) : true
       end
 
+      # Resume the blocked task, delivering the given message
       def resume(message = nil)
         @task.resume message
       end

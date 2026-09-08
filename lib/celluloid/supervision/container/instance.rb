@@ -2,6 +2,8 @@ module Celluloid
   # Supervise collections of actors as a group
   module Supervision
     class Container
+      # Wraps a single supervised actor within a Container: starting it,
+      # restarting it on crash, and registering/unregistering it by name.
       class Instance
         attr_reader :name, :actor
 
@@ -29,6 +31,8 @@ module Celluloid
           start
         end
 
+        # Start (or restart) the supervised actor, registering it if named.
+        # Logs and re-raises if construction fails.
         def start
           invoke_injection(:before_start)
           @actor = @type.send(@method, *@args, &@block)
@@ -43,6 +47,7 @@ module Celluloid
           raise ex
         end
 
+        # Restart the supervised actor by starting a fresh one.
         def restart
           # no need to reset @actor, as this is called in an `exclusive {}` block
           # @actor = nil
@@ -52,12 +57,14 @@ module Celluloid
           invoke_injection(:after_restart)
         end
 
+        # Terminate the supervised actor and clean up its registration.
         def terminate
           @actor.terminate if @actor
           cleanup
         rescue DeadActorError
         end
 
+        # Remove the supervised actor's registration, if it has one.
         def cleanup
           @registry.delete(@name) if @name
         end

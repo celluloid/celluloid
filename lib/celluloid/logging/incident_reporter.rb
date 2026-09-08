@@ -13,6 +13,8 @@ module Celluloid
       end
     end
 
+    # Create a new IncidentReporter, forwarding args to Logger.new, and subscribe
+    # to all incident topics.
     def initialize(*args)
       subscribe(/log\.incident/, :report)
       @logger = ::Logger.new(*args)
@@ -20,6 +22,7 @@ module Celluloid
       @silenced = false
     end
 
+    # Log an incident's events to the underlying logger, unless silenced.
     def report(_topic, incident)
       return if @silenced
 
@@ -34,14 +37,17 @@ module Celluloid
       @logger << "====================\n"
     end
 
+    # Stop reporting incidents.
     def silence
       @silenced = true
     end
 
+    # Resume reporting incidents.
     def unsilence
       @silenced = false
     end
 
+    # Is this reporter currently silenced?
     def silenced?
       @silenced
     end

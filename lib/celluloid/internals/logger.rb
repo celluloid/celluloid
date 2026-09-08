@@ -1,27 +1,34 @@
 module Celluloid
   module Internals
     module Logger
+      # Decorates log messages with a backtrace before forwarding them to Celluloid.logger.
       class WithBacktrace
+        # Create a decorator that appends the given backtrace to every message.
         def initialize(backtrace)
           @backtrace = backtrace
         end
 
+        # Send a debug message, with the backtrace appended
         def debug(string)
           Celluloid.logger.debug(decorate(string))
         end
 
+        # Send an info message, with the backtrace appended
         def info(string)
           Celluloid.logger.info(decorate(string))
         end
 
+        # Send a warning message, with the backtrace appended
         def warn(string)
           Celluloid.logger.warn(decorate(string))
         end
 
+        # Send an error message, with the backtrace appended
         def error(string)
           Celluloid.logger.error(decorate(string))
         end
 
+        # Append the backtrace to the given message
         def decorate(string)
           [string, @backtrace].join("\n\t")
         end
@@ -31,6 +38,7 @@ module Celluloid
 
       module_function
 
+      # Yield a WithBacktrace logger decorated with the given backtrace, if a logger is set
       def with_backtrace(backtrace)
         yield WithBacktrace.new(backtrace) if Celluloid.logger
       end
@@ -90,7 +98,7 @@ module Celluloid
 
       # return level of logging
       def level
-        return Celluloid.logger.level if Celluloid.logger
+        Celluloid.logger.level if Celluloid.logger
       end
     end
   end

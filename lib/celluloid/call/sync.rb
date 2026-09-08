@@ -4,20 +4,22 @@ module Celluloid
     class Sync < Call
       attr_reader :sender, :task, :chain_id
 
+      # Create a new synchronous call; the sender is notified via its mailbox
       def initialize(
-          sender,
-          method,
-          arguments = [],
-          block = nil,
-          task = Thread.current[:celluloid_task],
-          chain_id = Internals::CallChain.current_id
-        )
+        sender,
+        method,
+        arguments = [],
+        block = nil,
+        task = Thread.current[:celluloid_task],
+        chain_id = Internals::CallChain.current_id
+      )
         super(method, arguments, block)
         @sender   = sender
         @task     = task
         @chain_id = chain_id || Celluloid.uuid
       end
 
+      # Invoke this call on obj, sending the result (or error) back to the sender
       def dispatch(obj)
         Internals::CallChain.current_id = @chain_id
         result = super(obj)
@@ -35,23 +37,28 @@ module Celluloid
         Internals::CallChain.current_id = nil
       end
 
+      # Notify the sender that this call was abandoned (e.g. actor died unprocessed)
       def cleanup
         exception = DeadActorError.new("attempted to call a dead actor: #{method}")
         respond Internals::Response::Error.new(self, exception)
       end
 
+      # Send a response message back to the sender's mailbox
       def respond(message)
         @sender << message
       end
 
+      # Suspend until a response to this call arrives
       def response
         Celluloid.suspend(:callwait, self)
       end
 
+      # Block until the call completes, returning its result or raising its error
       def value
         response.value
       end
 
+      # Fallback wait loop used when suspending isn't possible (e.g. outside a task)
       def wait
         loop do
           message = Celluloid.mailbox.receive do |msg|

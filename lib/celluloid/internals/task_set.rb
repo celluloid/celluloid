@@ -6,6 +6,8 @@ module Celluloid
     if RUBY_PLATFORM == "java"
       require "jruby/synchronized"
 
+      # Thread-safe set of an actor's running tasks, synchronized via JRuby's
+      # built-in object monitor
       class TaskSet
         extend Forwardable
         include JRuby::Synchronized
@@ -17,6 +19,8 @@ module Celluloid
         end
       end
     elsif RUBY_ENGINE == "rbx"
+      # Thread-safe set of an actor's running tasks, synchronized via
+      # Rubinius.synchronize
       class TaskSet
         def initialize
           @tasks = Set.new

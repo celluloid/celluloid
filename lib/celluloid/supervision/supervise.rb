@@ -11,6 +11,7 @@ module Celluloid
       Celluloid.supervise(config.merge(type: self), &block)
     end
   end
+
   module Supervision
     class << self
       def router(_config = {})

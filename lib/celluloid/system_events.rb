@@ -9,14 +9,17 @@ module Celluloid
       end
     end
   end
+
   # High-priority internal system events
   class SystemEvent
     class << self
       @@system_events = {}
+      # Look up the handler method registered for a given event class
       def handle(type)
         @@system_events[type]
       end
 
+      # Register the handler method for this event class, derived from its name
       def handler(&block)
         raise ArgumentError, "SystemEvent handlers must be defined with a block." unless block
         method = begin
@@ -51,6 +54,7 @@ module Celluloid
       event.process(links)
     end
 
+    # Apply the link/unlink request and notify the requesting actor
     def process(links)
       case type
       when :link   then links << actor
@@ -116,6 +120,7 @@ module Celluloid
 
     handler(&:call)
 
+    # Resume the waiting task with the signaled value
     def call
       @task.resume(@value)
     end

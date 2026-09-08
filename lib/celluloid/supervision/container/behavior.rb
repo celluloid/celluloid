@@ -1,6 +1,9 @@
 module Celluloid
   module Supervision
     class Container
+      # Registry of Container "behaviors" (Tree, Pool, ...): plugins that
+      # recognize a distinguishing configuration key (their `identifier!`)
+      # and inject a `:configuration` block to interpret it.
       module Behavior
         @@injections = {}  # Hash of Class => Hash of Injections
         @@behaviors = {}   # Hash of identifying symbol parameter => Class
@@ -10,22 +13,28 @@ module Celluloid
         end
 
         class << self
+          # Extend the including class/module with ClassMethods.
           def included(klass)
             klass.send :extend, ClassMethods
           end
 
+          # The Hash of behavior Class => Hash of registered injections.
           def injections
             @@injections
           end
 
+          # Look up a registered behavior Class by its identifier.
           def [](identifier)
             @@behaviors[identifier]
           end
 
+          # Register a behavior Class under an identifier.
           def []=(identifier, behavior)
             @@behaviors[identifier] = behavior
           end
 
+          # Find the single key (the identifier itself or one of its
+          # aliases) that identifies this behavior in the given options.
           def parameter(identifier, options)
             found = nil
             p = Configuration.aliases.each_with_object([identifier]) { |(a, i), invoke| invoke << a if i == identifier; }
@@ -63,6 +72,8 @@ module Celluloid
           end
 
           module ClassMethods
+            # Register this class as a behavior, identified by `identifier`
+            # (and any aliases), as a recognized `:plugins` parameter.
             def identifier!(identifier, *aliases)
               Behavior[identifier] = self
               Configuration.parameter! :plugins, identifier
@@ -72,6 +83,7 @@ module Celluloid
               Configuration.save_defaults
             end
 
+            # This behavior's Hash of injection point => proc.
             def behavior_injections
               Behavior.injections[self] ||= {}
             end

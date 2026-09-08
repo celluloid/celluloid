@@ -1,3 +1,5 @@
+# Wraps a block passed to an actor method call so it can be invoked back on
+# the sender's task, or run directly if already executing on the receiver
 class Celluloid::Proxy::Block
   attr_writer :execution
   attr_reader :call, :block
@@ -9,6 +11,8 @@ class Celluloid::Proxy::Block
     @execution = :sender
   end
 
+  # Convert to a Proc, routing invocation back to the sender's task unless
+  # already executing on the receiver
   def to_proc
     if @execution == :sender
       lambda do |*values|

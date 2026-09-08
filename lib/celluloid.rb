@@ -30,6 +30,7 @@ module Celluloid
     attr_accessor :task_class           # Default task type to use
     attr_accessor :shutdown_timeout     # How long actors have to terminate
 
+    # Obtain the actor system running on the current thread, or the default one
     def actor_system
       if Thread.current.celluloid?
         Thread.current[:celluloid_actor_system] || raise(Error, "actor system not running")
@@ -40,6 +41,7 @@ module Celluloid
       end
     end
 
+    # Hook invoked when Celluloid is included in a class; wires up its actor properties
     def included(klass)
       klass.send :extend,  ClassMethods
       klass.send :include, InstanceMethods
@@ -120,6 +122,7 @@ module Celluloid
     end
     alias summarize stack_summary
 
+    # Obtain the actor system's registry of publicly-accessible actors
     def public_registry
       actor_system.public_registry
     end
@@ -141,6 +144,7 @@ module Celluloid
       Internals::Logger.exception_handler(&block)
     end
 
+    # Suspend the current task (or block the calling thread) until the waiter is done
     def suspend(status, waiter)
       task = Thread.current[:celluloid_task]
       if task && !Celluloid.exclusive?
@@ -151,19 +155,23 @@ module Celluloid
       end
     end
 
+    # Initialize and start the default actor system
     def boot
       init
       start
     end
 
+    # Lazily create the default actor system, without starting it
     def init
       @actor_system ||= Actor::System.new
     end
 
+    # Start the default actor system's supervision tree
     def start
       actor_system.start
     end
 
+    # Is the default actor system booted and running?
     def running?
       actor_system && actor_system.running?
     rescue Error
@@ -186,6 +194,7 @@ module Celluloid
       @actor_system = nil
     end
 
+    # The running version of the Celluloid gem
     def version
       VERSION
     end
@@ -193,6 +202,7 @@ module Celluloid
 
   # Class methods added to classes which include Celluloid
   module ClassMethods
+    # Create a new actor, wrapping the object in a Proxy::Cell
     def new(*args, &block)
       proxy = Cell.new(allocate, behavior_options, actor_options).proxy
       proxy._send_(:initialize, *args, &block)
@@ -216,6 +226,7 @@ module Celluloid
       Actor.join(new(*args, &block))
     end
 
+    # The actor system this class's actors will run under
     def actor_system
       Celluloid.actor_system
     end
@@ -231,6 +242,7 @@ module Celluloid
       }
     end
 
+    # Configuration options for the actor's proxy/behavior
     def behavior_options
       {
         proxy_class: proxy_class,
@@ -241,10 +253,12 @@ module Celluloid
       }
     end
 
+    # Allow actors to be matched against their wrapped class in a case statement
     def ===(other)
       other.is_a? self
     end
 
+    # Stubbed out until "celluloid/pool" is required, which redefines this
     def pool
       raise NoMethodError, "Missing require for \"celluloid/pool\". Add 'require \"celluloid/pool\" for expected behavior."
     end
@@ -276,6 +290,7 @@ module Celluloid
       @celluloid_owner != Thread.current[:celluloid_actor]
     end
 
+    # Yield the current actor to the block, then return the current actor
     def tap
       yield current_actor
       current_actor
@@ -287,6 +302,7 @@ module Celluloid
     end
     alias name registered_name
 
+    # A safe, non-blocking inspect that avoids infinite recursion between actors
     def inspect
       return "..." if Celluloid.detect_recursion
 
@@ -309,6 +325,7 @@ module Celluloid
       str.sub!(/\s$/, ">")
     end
 
+    # The arity of the wrapped object's #initialize method
     def __arity
       method(:initialize).arity
     end
@@ -416,10 +433,8 @@ module Celluloid
   end
 
   # Timeout on task suspension (eg Sync calls to other actors)
-  def timeout(duration)
-    Thread.current[:celluloid_actor].timeout(duration) do
-      yield
-    end
+  def timeout(duration, &block)
+    Thread.current[:celluloid_actor].timeout(duration, &block)
   end
 
   # Run given block in an exclusive mode: all synchronous calls block the whole

@@ -7,6 +7,7 @@ class Celluloid::Proxy::Actor < Celluloid::Proxy::Abstract
     @thread = thread
   end
 
+  # Inspect the actor's alive/dead state
   def inspect
     # TODO: use a system event to fetch actor state: tasks?
     "#<Celluloid::Proxy::Actor(#{@mailbox.address}) alive>"
@@ -14,10 +15,12 @@ class Celluloid::Proxy::Actor < Celluloid::Proxy::Abstract
     "#<Celluloid::Proxy::Actor(#{@mailbox.address}) dead>"
   end
 
+  # Is the associated actor still alive?
   def alive?
     @mailbox.alive?
   end
 
+  # Has the associated actor terminated?
   def dead?
     !alive?
   end

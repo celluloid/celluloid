@@ -1,6 +1,8 @@
 module Celluloid
   module Supervision
     class Container
+      # The "supervises"/"supervise" behavior: a Container that supervises
+      # an Array of instance configurations, or an existing Configuration.
       class Tree
         include Behavior
 

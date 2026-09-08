@@ -99,6 +99,7 @@ module Celluloid
       end
     end
 
+    # Create a new actor around the given behavior (proxy) with the given options
     def initialize(behavior, options)
       @behavior         = behavior
 
@@ -124,6 +125,7 @@ module Celluloid
       end
     end
 
+    # Start this actor's thread and run loop
     def start
       @running = true
       @thread = Internals::ThreadHandle.new(@actor_system, :actor) do
@@ -139,10 +141,12 @@ module Celluloid
       # rubocop:enable Style/GlobalVars
     end
 
+    # Obtain the proxy for the behavior (wrapped object) this actor is running
     def behavior_proxy
       @behavior.proxy
     end
 
+    # Associate this actor and its mailbox with the current thread
     def setup_thread
       Thread.current[:celluloid_actor]   = self
       Thread.current[:celluloid_mailbox] = @mailbox
@@ -207,7 +211,8 @@ module Celluloid
           elsif message.is_a? SystemEvent
             # Queue up pending system events to be processed after we've successfully linked
             system_events << message
-          else raise "Unexpected message type: #{message.class}. Expected LinkingResponse, NilClass, SystemEvent."
+          else
+            raise "Unexpected message type: #{message.class}. Expected LinkingResponse, NilClass, SystemEvent."
           end
         end
 
@@ -250,6 +255,7 @@ module Celluloid
       @timers.every(interval) { task(:timer, &block) }
     end
 
+    # Raise TaskTimeout in the current task if the block doesn't finish in time
     def timeout(duration)
       bt = caller
       task = Task.current
@@ -263,16 +269,19 @@ module Celluloid
       timer.cancel if timer
     end
 
+    # A waiter used with Celluloid.suspend to implement Actor#sleep
     class Sleeper
       def initialize(timers, interval)
         @timers = timers
         @interval = interval
       end
 
+      # Schedule the given task to resume once the interval has elapsed
       def before_suspend(task)
         @timers.after(@interval) { task.resume }
       end
 
+      # Fallback used outside of a task: just block the current thread
       def wait
         Kernel.sleep(@interval)
       end
@@ -293,6 +302,7 @@ module Celluloid
       message
     end
 
+    # The exit handler used by actors that don't trap_exit: reraise the reason
     def default_exit_handler(event)
       raise event.reason if event.reason
     end
@@ -340,10 +350,10 @@ module Celluloid
     end
 
     # Run a method inside a task unless it's exclusive
-    def task(task_type, meta = nil)
+    def task(task_type, meta = nil, &block)
       @task_class.new(task_type, meta) do
         if @exclusive
-          Celluloid.exclusive { yield }
+          Celluloid.exclusive(&block)
         else
           yield
         end

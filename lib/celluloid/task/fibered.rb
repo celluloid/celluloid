@@ -3,6 +3,8 @@ module Celluloid
     # Tasks with a Fiber backend
     class Fibered < Task
       class StackError < Celluloid::Error; end
+
+      # Create the Fiber this task runs on
       def create
         queue = Thread.current[:celluloid_queue]
         actor_system = Thread.current[:celluloid_actor_system]
@@ -19,6 +21,7 @@ module Celluloid
         end
       end
 
+      # Yield control back to the resumer and block until resumed again
       def signal
         Fiber.yield
       end
@@ -39,6 +42,7 @@ module Celluloid
         # If we're getting this the task should already be dead
       end
 
+      # Fibers don't expose a real backtrace, so explain how to get one instead
       def backtrace
         # rubocop:disable Metrics/LineLength
         ["#{self.class} backtrace unavailable. Please try `Celluloid.task_class = Celluloid::Task::Threaded` if you need backtraces here."]

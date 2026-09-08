@@ -2,6 +2,7 @@ module Celluloid
   # Celluloid::Future objects allow methods and blocks to run in the
   # background, their values requested later
   class Future
+    # Create a future; if a block is given, run it in the background immediately
     def self.new(*args, &block)
       return super unless block
 
@@ -23,6 +24,7 @@ module Celluloid
 
     attr_reader :address
 
+    # Create a new, unresolved future
     def initialize(&block)
       @address = Celluloid.uuid
       @mutex = Mutex.new
@@ -116,6 +118,7 @@ module Celluloid
     end
     alias << signal
 
+    # Resolve this future with an error, preventing its underlying call from responding later
     def cancel(error)
       response = Internals::Response::Error.new(@call, error)
       signal response
@@ -131,11 +134,13 @@ module Celluloid
     class Result
       attr_reader :future
 
+      # Wrap the given result for delivery to the given future
       def initialize(result, future)
         @result = result
         @future = future
       end
 
+      # Unwrap the underlying result's value
       def value
         @result.value
       end

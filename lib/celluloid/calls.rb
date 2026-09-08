@@ -3,6 +3,7 @@ module Celluloid
   class Call
     attr_reader :method, :arguments, :block
 
+    # Create a new call for the given method, arguments, and optional block
     def initialize(method, arguments = [], block = nil)
       @retry = 0
       @method = method
@@ -18,15 +19,18 @@ module Celluloid
       end
     end
 
+    # Mark this call's block, if any, to be executed on the receiver instead of the sender
     def execute_block_on_receiver
       @block && @block.execution = :receiver
     end
 
+    # Invoke this call's method (with its arguments and block) on the given object
     def dispatch(obj)
       check(obj)
-      obj.public_send(@method, *@arguments, &(@block && @block.to_proc))
+      obj.public_send(@method, *@arguments, &@block && @block.to_proc)
     end
 
+    # Validate that obj can actually respond to this call's method/arguments
     def check(obj)
       # NOTE: don't use respond_to? here
       begin

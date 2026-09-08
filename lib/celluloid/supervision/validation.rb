@@ -2,6 +2,9 @@ module Celluloid
   module Supervision
     class Configuration
       class << self
+        # Whether a configuration Hash has every mandatory parameter and a
+        # `:type` whose `#initialize` arity matches its `:args`. Raises
+        # instead of returning false when `fails` is true.
         def valid?(configuration, fails = false)
           parameters(:mandatory).each do |k|
             unless configuration.key? k
@@ -27,6 +30,8 @@ module Celluloid
           true
         end
 
+        # Merge config and options, attach the resolved behavior injection,
+        # and validate the result (raising on any problem).
         def options(config = {}, options = {})
           configuration = config.merge(options)
           return configuration if configuration.is_a? Configuration

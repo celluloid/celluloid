@@ -1,5 +1,7 @@
 module Celluloid
   module Internals
+    # Captures a point-in-time view of a thread group's actors and threads,
+    # for use in debugging tools such as Dump and Summary
     class Stack
       attr_accessor :actors, :threads
 
@@ -9,6 +11,8 @@ module Celluloid
         @threads = []
       end
 
+      # Populate #actors and #threads from the thread group, optionally
+      # capturing a backtrace for each
       def snapshot(backtrace = nil)
         @group.each do |thread|
           if thread.role == :actor
@@ -19,6 +23,7 @@ module Celluloid
         end
       end
 
+      # Build an ActorState describing the given actor's cell, tasks and status
       def snapshot_actor(actor, backtrace = nil)
         state = ActorState.new
         state.id = actor.object_id
@@ -38,6 +43,7 @@ module Celluloid
         state
       end
 
+      # Build a CellState describing the subject wrapped by the given behavior
       def snapshot_cell(behavior)
         state = CellState.new
         state.subject_id = behavior.subject.object_id
@@ -45,17 +51,19 @@ module Celluloid
         state
       end
 
+      # Build a ThreadState for a thread that isn't playing the actor role
       def snapshot_thread(thread, backtrace = nil)
         if backtrace
           backtrace = begin
-                        thread.backtrace
-                      rescue NoMethodError # for Rubinius < 2.5.2.c145
-                        []
-                      end
+            thread.backtrace
+          rescue NoMethodError # for Rubinius < 2.5.2.c145
+            []
+          end
         end
         ThreadState.new(thread.object_id, backtrace, thread.role)
       end
 
+      # Write the dump of every captured actor and thread to the given output
       def print(output = STDERR)
         @actors.each do |actor|
           output.print actor.dump

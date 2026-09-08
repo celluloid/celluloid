@@ -30,6 +30,7 @@ module Celluloid
         end
       end
 
+      # Add an actor to the registry under a given branch (defaults to :services)
       def add(name, actor, branch = :services)
         set(name, actor)
         @registry.synchronize do
@@ -57,6 +58,7 @@ module Celluloid
         end
       end
 
+      # List the names of all actors registered under the given branch
       def branch(name)
         @registry.synchronize do
           @index.select { |_a, b| b == name }
@@ -66,6 +68,7 @@ module Celluloid
       alias get []
       alias set []=
 
+      # Remove an actor from the registry by name
       def delete(name)
         @registry.synchronize do
           @index.delete name.to_sym
@@ -73,6 +76,7 @@ module Celluloid
         end
       end
 
+      # Is the given name currently registered?
       def include?(name)
         names.include? name
       end
@@ -82,6 +86,7 @@ module Celluloid
         @registry.synchronize { @actors.keys }
       end
 
+      # The full name => branch mapping
       def index
         @registry.synchronize { @index }
       end
